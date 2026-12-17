@@ -52,7 +52,7 @@ export function createMonitor(opts: {
       if (ausentes.length) {
         // Na próxima verificação busca um token novo: a conta pode ter sido reconectada.
         opts.google.invalidate();
-        log.warn(`Google: autorização sem os escopos ${ausentes.join(", ")}.`);
+        log.warn("Google: autorização sem todos os escopos exigidos (veja a página de status).");
         return {
           estado: "pendente",
           mensagem: `A conta precisa autorizar também: ${ausentes.map(nomeEscopo).join(", ")}. Conecte a conta novamente.`,

@@ -69,6 +69,6 @@ Bun.serve({
   hostname: "0.0.0.0",
   fetch: createHandler({ adminToken: env.NPS_TOKEN, nps, googlePronto, destinatarios: env.NPS_DESTINATARIOS, copia: env.NPS_COPIA }),
 });
-console.info(`NPS: rotas administrativas em :${env.PORT} (/previa, /enviar).`);
+console.info("NPS: rotas administrativas iniciadas (/previa, /enviar).");
 nps.iniciar();
 googlePronto().then((ok) => ok && console.info("NPS: conta Google pronta (Planilhas e Gmail)."));

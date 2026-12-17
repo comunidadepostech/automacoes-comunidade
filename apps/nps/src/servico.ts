@@ -111,7 +111,7 @@ export function createNpsService(opts: {
       attachments: [{ filename: relatorio.nomeArquivo, contentType: "text/html; charset=UTF-8", content: relatorio.html }],
     });
     log.info(
-      `NPS: relatório enviado para ${para.length} destinatário(s)${cc.length ? ` e ${cc.length} em cópia` : ""} (${relatorio.dados.respostas.length} respostas na planilha, ${relatorio.resumo.respostas} no período).`,
+      `NPS: relatório enviado (${relatorio.dados.respostas.length} respostas na planilha, ${relatorio.resumo.respostas} no período).`,
     );
     return {
       mensagemId: id,
@@ -158,7 +158,7 @@ export function createNpsService(opts: {
       const tick = () => verificarAgendamento().catch((err) => log.error(`NPS: erro no agendador: ${descrever(err)}`));
       setTimeout(tick, 30_000).unref();
       setInterval(tick, 5 * 60 * 1000).unref();
-      log.info(`NPS: relatório agendado para os dias ${config.dias.join(" e ")} às ${config.hora} (Brasília).`);
+      log.info("NPS: relatório agendado conforme NPS_DIAS e NPS_HORA (Brasília).");
     },
   };
 }

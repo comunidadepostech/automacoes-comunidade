@@ -1,4 +1,4 @@
-import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { descrever, IntegrationError } from "@comunidade/shared/errors";
 import type { Monitor } from "./estado";
 import type { GoogleOAuthClient } from "./googleOAuth";
@@ -23,7 +23,12 @@ function html(status: number, page: string, setCookie?: string): Response {
   return new Response(page, { status, headers });
 }
 
-const sha = (s: string) => createHash("sha256").update(s).digest();
+/**
+ * Comparação de tokens em tempo constante: ambos passam por um HMAC com chave aleatória do processo, o que iguala o
+ * tamanho para o `timingSafeEqual` (não é armazenamento de senha).
+ */
+const CHAVE_COMPARACAO = randomBytes(32);
+const sha = (s: string) => createHmac("sha256", CHAVE_COMPARACAO).update(s).digest();
 export const tokensIguais = (a: string, b: string) => timingSafeEqual(sha(a), sha(b));
 
 const STATE_VALIDADE_MS = 10 * 60 * 1000;

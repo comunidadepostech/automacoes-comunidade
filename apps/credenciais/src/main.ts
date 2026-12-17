@@ -68,7 +68,7 @@ Bun.serve({
     temRefreshToken: () => googleOAuth.hasRefreshToken(),
   }),
 });
-console.info(`Credenciais: página em :${env.PORT}, API interna em :${env.API_PORT}.`);
+console.info("Credenciais: página pública e API interna iniciadas.");
 
 m.refresh()
   .then((s) => logStatus(s, paginaUrl))

@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import type { ChannelType } from '../types/channel.types';
 import { ChannelNotFoundError } from '../types/errors.types';
 import type IChannelProvider from '../types/providers/discord/channelProvider.interface';
@@ -121,6 +122,7 @@ export default class ClassService implements IClassService {
                 questionsChannel.id,
                 thread.title,
                 thread.content.replaceAll('{mention}', `<@&${classRole.id}>`),
+                thread.image ? [{ name: thread.image, data: await this.loadAsset(thread.image) }] : undefined,
             );
 
         // Create invite
@@ -130,6 +132,19 @@ export default class ClassService implements IClassService {
             temporary: false,
             unique: true,
         });
+    }
+
+    private assets = new Map<string, Buffer>();
+
+    private async loadAsset(name: string): Promise<Buffer> {
+        let data = this.assets.get(name);
+
+        if (!data) {
+            data = Buffer.from(await Bun.file(join(import.meta.dir, '../../assets', name)).arrayBuffer());
+            this.assets.set(name, data);
+        }
+
+        return data;
     }
 
     async deleteClass(guildId: string, className: string): Promise<void> {

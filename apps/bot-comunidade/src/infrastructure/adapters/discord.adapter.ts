@@ -1,4 +1,5 @@
 import {
+    AttachmentBuilder,
     ActionRowBuilder,
     ButtonBuilder,
     ButtonStyle,
@@ -508,7 +509,12 @@ export default class DiscordAdapter
         return role.id;
     }
 
-    async createThread(channelId: string, threadName: string, message: string): Promise<string> {
+    async createThread(
+        channelId: string,
+        threadName: string,
+        message: string,
+        files?: { name: string; data: Buffer }[],
+    ): Promise<string> {
         const channel = await this.client.channels.fetch(channelId);
 
         if (!channel) throw new ChannelNotFoundError(channelId, this.createThread.name);
@@ -518,7 +524,10 @@ export default class DiscordAdapter
 
         const thread = await channel.threads.create({
             name: threadName,
-            message: { content: message },
+            message: {
+                content: message,
+                ...(files?.length ? { files: files.map((file) => new AttachmentBuilder(file.data, { name: file.name })) } : {}),
+            },
         });
 
         return thread.id;

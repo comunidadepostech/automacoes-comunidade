@@ -88,7 +88,8 @@ export const STUDENTS_STRICT_CHANNEL_PERMISSIONS = {
 export const PROFESSOR_ROLE_NAMES = ['Equipe Pós-Tech', 'Talent Lab', 'Gestor acadêmico', 'Coordenação', 'Professores'];
 
 // Use {mention} in the content to mention the student role in the initial forum posts
-export const INITIAL_FORUM_POSTS = [
+/** `image`: arquivo de assets/ enviado junto com o primeiro post do tópico. */
+export const INITIAL_FORUM_POSTS: { title: string; content: string; image?: string }[] = [
     {
         title: 'Integração Calendário',
         content:
@@ -96,6 +97,7 @@ export const INITIAL_FORUM_POSTS = [
     },
     {
         title: 'Composição da Nota',
+        image: 'compos-notas.png',
         content:
             'Olá, turma! {mention}\n\nViemos informar sobre a composição das notas para os cursos da Postech. A avaliação é composta pelos seguintes elementos:\n\nCAPÍTULO III – DOS CRITÉRIOS DE AVALIAÇÃO E DE APROVAÇÃO\n\n**Artigo 10º** - O desempenho do(a) estudante para avaliação e aprovação dar-se-á por meio de avaliação on-line e avaliação presencial.\n\n**§ 1º** - A pontuação compor-se-á do seguinte critério:\nI. Das atividades on-line em cada fase com valor de 0 a 90 pontos- Tech Challenge – Fases 1 a 4\nII. Hackathon – Fase 5 (o formato pode variar dependendo do curso: Datathon, Capture the Flag, Hackathon, etc.) - 0 a 90 pontos\nIII. Da avaliação presencial individual e obrigatória a ser agendada em qualquer um dos polos FIAP com valor de 0 a 10 pontos.\n\n**§ 2º** - O cálculo da Nota Final (NF) levará em consideração o somatório dos dois processos avaliativos:\n\nAtividades on-line (90) + Atividade presencial (10) = 100 pontos.\n\nObs: todas as informações sobre as notas serão apresentadas para a turma na Aula Inaugural.\n\nEquipe Comunidade Postech!',
     },

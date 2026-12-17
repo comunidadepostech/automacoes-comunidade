@@ -32,6 +32,19 @@ describe('ClassService', () => {
         for (const [, , content] of threads.createThread.mock.calls) expect(content).not.toContain('{mention}');
     });
 
+    test('anexa a imagem da composição de notas ao tópico correspondente', async () => {
+        const { service, threads } = setup();
+        await service.createClass('1', '1ADJT', 'faq');
+        const calls = threads.createThread.mock.calls as unknown as [string, string, string, { name: string; data: Buffer }[] | undefined][];
+        const notas = calls.find(([, title]) => title === 'Composição da Nota')!;
+        expect(notas[3]).toHaveLength(1);
+        expect(notas[3]![0]!.name).toBe('compos-notas.png');
+        // assinatura de um PNG válido
+        expect([...notas[3]![0]!.data.subarray(0, 4)]).toEqual([0x89, 0x50, 0x4e, 0x47]);
+        // os demais tópicos não levam arquivo
+        expect(calls.filter(([, title]) => title !== 'Composição da Nota').every((call) => call[3] === undefined)).toBe(true);
+    });
+
     test('cria o convite no canal de regras', async () => {
         const { service, channels, invites } = setup();
         await service.createClass('1', '1ADJT', 'faq');

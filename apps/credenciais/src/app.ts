@@ -23,13 +23,12 @@ function html(status: number, page: string, setCookie?: string): Response {
   return new Response(page, { status, headers });
 }
 
-/**
- * Comparação de tokens em tempo constante: ambos passam por um HMAC com chave aleatória do processo, o que iguala o
- * tamanho para o `timingSafeEqual` (não é armazenamento de senha).
- */
-const CHAVE_COMPARACAO = randomBytes(32);
-const sha = (s: string) => createHmac("sha256", CHAVE_COMPARACAO).update(s).digest();
-export const tokensIguais = (a: string, b: string) => timingSafeEqual(sha(a), sha(b));
+/** Comparação de tokens em tempo constante (só o tamanho pode vazar, o que não ajuda a adivinhar o segredo). */
+export const tokensIguais = (a: string, b: string) => {
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
+  return x.length === y.length && timingSafeEqual(x, y);
+};
 
 const STATE_VALIDADE_MS = 10 * 60 * 1000;
 

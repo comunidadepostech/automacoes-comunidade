@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { timingSafeEqual } from "node:crypto";
 import { descrever } from "@comunidade/shared/errors";
 import { gerarEmail } from "./relatorio";
 import type { NpsService } from "./servico";
@@ -9,13 +9,12 @@ const json = (status: number, body: unknown) =>
     headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
   });
 
-/**
- * Comparação de tokens em tempo constante: ambos passam por um HMAC com chave aleatória do processo, o que iguala o
- * tamanho para o `timingSafeEqual` (não é armazenamento de senha).
- */
-const CHAVE_COMPARACAO = randomBytes(32);
-const sha = (s: string) => createHmac("sha256", CHAVE_COMPARACAO).update(s).digest();
-const tokensIguais = (a: string, b: string) => timingSafeEqual(sha(a), sha(b));
+/** Comparação de tokens em tempo constante (só o tamanho pode vazar, o que não ajuda a adivinhar o segredo). */
+const tokensIguais = (a: string, b: string) => {
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
+  return x.length === y.length && timingSafeEqual(x, y);
+};
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const LOCAL_RE = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i;
 

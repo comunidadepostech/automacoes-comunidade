@@ -1,0 +1,20 @@
+{
+  "name": "@comunidade/cadastro-lives",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --watch src/handler.ts",
+    "test": "bun test",
+    "typecheck": "bunx tsc --noEmit",
+    "build": "bun build src/handler.ts --target=bun --outdir=dist --minify"
+  },
+  "dependencies": {
+    "@comunidade/shared": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.4",
+    "typescript": "^7.0.2"
+  }
+}

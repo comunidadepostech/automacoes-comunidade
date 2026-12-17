@@ -3,15 +3,16 @@ set -e
 
 bun lint-staged
 
-if git diff --cached --name-only | grep -q '^src/db/schema\.ts$'; then
-  if ! generate_output=$(bunx drizzle-kit generate 2>&1); then
+BOT=apps/bot-comunidade
+if git diff --cached --name-only | grep -q "^$BOT/src/db/schema\.ts$"; then
+  if ! generate_output=$(cd $BOT && bunx drizzle-kit generate 2>&1); then
     echo "$generate_output" >&2
     exit 1
   fi
 
   pend=$(
-    git diff --name-only -- drizzle/
-    git ls-files --others --exclude-standard -- drizzle/
+    git diff --name-only -- $BOT/drizzle/
+    git ls-files --others --exclude-standard -- $BOT/drizzle/
   )
 
   if [ -n "$pend" ]; then

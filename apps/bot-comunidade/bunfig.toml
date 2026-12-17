@@ -1,0 +1,10 @@
+[test]
+coverage = true
+coverageThreshold = 0.95
+# O Bun conta o construtor implícito como função não coberta; o método em si é testado.
+coveragePathIgnorePatterns = ["src/services/hashing.service.ts"]
+root = "tests"
+onlyFailures = true
+
+[test.reporter]
+dots = true

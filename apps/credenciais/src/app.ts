@@ -1,4 +1,4 @@
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { descrever, IntegrationError } from "@comunidade/shared/errors";
 import type { Monitor } from "./estado";
 import type { GoogleOAuthClient } from "./googleOAuth";
@@ -26,6 +26,30 @@ function html(status: number, page: string, setCookie?: string): Response {
 const sha = (s: string) => createHash("sha256").update(s).digest();
 export const tokensIguais = (a: string, b: string) => timingSafeEqual(sha(a), sha(b));
 
+const STATE_VALIDADE_MS = 10 * 60 * 1000;
+
+/**
+ * `state` do OAuth: `nonce.expiraEm.assinatura`, assinado (HMAC) com o token de admin. Só o servidor consegue emitir um
+ * state válido — e isso exige o token de admin —, então um atacante não consegue forjar um par state/cookie próprio para
+ * injetar a conta Google dele no callback.
+ */
+const assinar = (adminToken: string, corpo: string) =>
+  createHmac("sha256", `oauth-state:${adminToken}`).update(corpo).digest("base64url");
+
+export function criarState(adminToken: string, agora = Date.now()): string {
+  const corpo = `${randomBytes(24).toString("base64url")}.${agora + STATE_VALIDADE_MS}`;
+  return `${corpo}.${assinar(adminToken, corpo)}`;
+}
+
+/** Devolve o nonce se o state foi emitido por nós e não expirou; senão `undefined`. */
+export function validarState(adminToken: string, state: string, agora = Date.now()): string | undefined {
+  const partes = state.split(".");
+  if (partes.length !== 3) return undefined;
+  const [nonce, expira, assinatura] = partes as [string, string, string];
+  if (!tokensIguais(assinatura, assinar(adminToken, `${nonce}.${expira}`))) return undefined;
+  return Number(expira) > agora ? nonce : undefined;
+}
+
 function readCookie(cookieHeader: string, name: string): string | undefined {
   for (const part of cookieHeader.split(";")) {
     const separator = part.indexOf("=");
@@ -47,6 +71,7 @@ export function createPublicHandler(opts: {
   /** Chamado depois que uma conta Google nova é salva (descarta o access token em cache). */
   onGoogleConnected?: () => void;
 }) {
+  const statesUsados = new Map<string, number>(); // nonce -> expiração (uso único)
   const clearStateCookie = "google_oauth_state=; Path=/auth/google/callback; HttpOnly; SameSite=Lax; Max-Age=0";
   const statusAtual = async () => {
     const s = opts.monitor.status();
@@ -80,7 +105,7 @@ export function createPublicHandler(opts: {
           paginaMensagem("erro", "Token de administração inválido", "Confira o CREDENCIAIS_ADMIN_TOKEN no .env do gerenciador.", VOLTAR),
         );
       }
-      const state = randomBytes(32).toString("base64url");
+      const state = criarState(opts.adminToken);
       const authorizationUrl = opts.googleOAuth.authorizationUrl(state);
       const secure = (new URL(authorizationUrl).searchParams.get("redirect_uri") ?? "").startsWith("https://");
       return new Response(null, {
@@ -96,7 +121,10 @@ export function createPublicHandler(opts: {
     if (url.pathname === "/auth/google/callback" && req.method === "GET") {
       const state = url.searchParams.get("state") ?? "";
       const cookieState = readCookie(req.headers.get("cookie") ?? "", "google_oauth_state");
-      if (!state || !cookieState || !tokensIguais(state, cookieState)) {
+      const nonce = state ? validarState(opts.adminToken, state) : undefined;
+      const agora = Date.now();
+      for (const [usado, expira] of statesUsados) if (expira < agora) statesUsados.delete(usado);
+      if (!nonce || statesUsados.has(nonce) || !cookieState || !tokensIguais(state, cookieState)) {
         return html(
           400,
           paginaMensagem("erro", "Autorização inválida ou expirada", "Comece a conexão de novo pela página inicial.", VOLTAR),
@@ -114,6 +142,15 @@ export function createPublicHandler(opts: {
           clearStateCookie,
         );
       }
+      // Só troca a conta enquanto ela não estiver funcionando (mesma regra do início do login).
+      if ((await statusAtual()).google.estado === "ok") {
+        return html(
+          409,
+          paginaMensagem("info", "Conta Google já conectada", "Não é preciso conectar de novo enquanto a conta estiver funcionando.", VOLTAR),
+          clearStateCookie,
+        );
+      }
+      statesUsados.set(nonce, agora + STATE_VALIDADE_MS);
       try {
         await opts.googleOAuth.exchangeCode(code);
       } catch (error) {

@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { lerCarimbo, lerRespostas } from "../src/dados";
-import { gerarDashboard, gerarEmail, resumirPeriodo } from "../src/relatorio";
+import { gerarDashboard, gerarEmail, preencher, resumirPeriodo } from "../src/relatorio";
 import { createNpsService, ultimoAgendamento, type NpsConfig } from "../src/servico";
 import type { CellValue } from "../src/clients/googleSheets";
 import type { SendEmailInput } from "../src/clients/gmail";
@@ -79,6 +79,35 @@ describe("relatório", () => {
     expect(html).toContain('id="filterDataInicio" value="2026-10-21"');
     expect(html).toContain('id="filterDataFim" value="2026-11-05"');
     expect(html).toContain("Gerado em 05/11/2026 08:00");
+  });
+});
+
+describe("preencher (substituição dos marcadores)", () => {
+  test("faz uma única passada: um valor inserido não é reescaneado", () => {
+    const html = preencher("<a>__A__</a><b>__B__</b><c>__XYZ__</c>", { A: "__B__", B: '"x"' });
+    expect(html).toBe('<a>__B__</a><b>"x"</b><c>__XYZ__</c>'); // __B__ vindo de A fica literal; marcador sem valor é mantido
+  });
+
+  test("não interpreta '$&' nem prototype keys", () => {
+    expect(preencher("__A__ __constructor__ __TOSTRING__", { A: "$& $1" })).toBe("$& $1 __constructor__ __TOSTRING__");
+  });
+
+  test("comentário com marcadores não injeta código no dashboard", () => {
+    const hostil = {
+      ...lerRespostas(planilha()),
+    };
+    hostil.respostas = hostil.respostas.map((r, i) =>
+      i === 0 ? { ...r, comentario: 'x __ALL_CURSOS__ __ALL_TURMAS__ __GERADO_EM__ "};alert(1);//' } : r,
+    );
+    hostil.cursos = ['"];alert(2);//'];
+    const html = gerarDashboard(hostil, { agora: new Date("2026-11-05T11:00:00.000Z") });
+    // os marcadores digitados pelo respondente continuam texto (com "_" escapado), nada foi expandido dentro dos dados
+    expect(html).not.toContain("__ALL_CURSOS__ __ALL_TURMAS__");
+    expect(/(^|[^\\])"\};alert\(1\)/.test(html)).toBe(false); // nenhuma aspa sem escape antes do payload
+    expect(html).toContain("\\u005f\\u005fALL\\u005fCURSOS");
+    // as aspas do curso hostil continuam escapadas no JSON
+    expect(/(^|[^\\])"\];alert\(2\)/.test(html)).toBe(false);
+    expect(html).toContain('\\"];alert(2);//');
   });
 });
 

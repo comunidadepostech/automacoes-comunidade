@@ -9,6 +9,7 @@ const DIA_MS = 86_400_000;
 const jsonEmScript = (v: unknown) =>
   JSON.stringify(v)
     .replace(/</g, "\\u003c")
+    .replace(/_/g, "\\u005f") // impede que "__MARCADOR__" dentro dos dados seja confundido com um marcador do template
     .replace(/\u2028/g, "\\u2028")
     .replace(/\u2029/g, "\\u2029");
 
@@ -27,9 +28,15 @@ const dataBr = (d: Date, comHora = false) =>
     .format(d)
     .replace(",", "");
 
-/** Substitui os marcadores sem interpretar "$&" etc. (comentários podem conter "$"). */
-const preencher = (template: string, valores: Record<string, string>) =>
-  Object.entries(valores).reduce((html, [chave, valor]) => html.split(`__${chave}__`).join(valor), template);
+/**
+ * Substitui os marcadores `__CHAVE__` numa única passada sobre o template original, então um valor inserido (que pode
+ * conter texto vindo do Forms, inclusive outro marcador) nunca é reescaneado. A função de troca também evita que "$&"
+ * e similares sejam interpretados (comentários podem conter "$").
+ */
+export const preencher = (template: string, valores: Record<string, string>) =>
+  template.replace(/__([A-Z_]+?)__/g, (marcador, chave: string) =>
+    Object.hasOwn(valores, chave) ? valores[chave]! : marcador,
+  );
 
 /** Página interativa (a mesma do relatório antigo), com o período padrão dos últimos `diasPadrao` dias. */
 export function gerarDashboard(dados: DadosNps, opts: { agora: Date; diasPadrao?: number }): string {

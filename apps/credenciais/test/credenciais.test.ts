@@ -1,5 +1,5 @@
 import { describe, expect, mock, test } from "bun:test";
-import { createApiHandler, createPublicHandler } from "../src/app";
+import { createApiHandler, createPublicHandler, criarState, validarState } from "../src/app";
 import { createMonitor } from "../src/estado";
 import type { GoogleOAuthClient } from "../src/googleOAuth";
 import { IntegrationError } from "@comunidade/shared/errors";
@@ -188,6 +188,46 @@ describe("página pública", () => {
     expect(await cb.text()).toContain("Tudo conectado");
     expect(googleOAuth.exchangeCode).toHaveBeenCalledWith("codigo");
     expect((await iniciarLogin(publico)).status).toBe(409);
+  });
+
+  test("rejeita state forjado mesmo com cookie igual (conta do atacante)", async () => {
+    const { googleOAuth, publico } = setup();
+    for (const forjado of ["abc", "abc.9999999999999.assinatura", criarState("outro-token-de-admin-qualquer")]) {
+      const res = await publico(
+        new Request(`https://cred.example.com/auth/google/callback?code=do-atacante&state=${forjado}`, {
+          headers: { Cookie: `google_oauth_state=${forjado}` },
+        }),
+      );
+      expect(res.status).toBe(400);
+    }
+    expect(googleOAuth.exchangeCode).not.toHaveBeenCalled();
+  });
+
+  test("state expirado ou já usado é recusado", async () => {
+    expect(validarState(ADMIN, criarState(ADMIN, Date.now() - 11 * 60 * 1000))).toBeUndefined();
+    expect(validarState(ADMIN, criarState(ADMIN))).toBeString();
+
+    const { googleOAuth, publico } = setup();
+    const started = await iniciarLogin(publico);
+    const state = new URL(started.headers.get("location")!).searchParams.get("state")!;
+    const headers = { Cookie: started.headers.get("set-cookie")!.split(";")[0]! };
+    const callback = () =>
+      publico(new Request(`https://cred.example.com/auth/google/callback?code=c&state=${state}`, { headers }));
+    expect((await callback()).status).toBe(200);
+    expect(googleOAuth.exchangeCode).toHaveBeenCalledTimes(1);
+    expect((await callback()).status).not.toBe(200); // reuso
+    expect(googleOAuth.exchangeCode).toHaveBeenCalledTimes(1);
+  });
+
+  test("callback não troca a conta enquanto ela está funcionando", async () => {
+    const { googleOAuth, publico, estado } = setup();
+    const started = await iniciarLogin(publico);
+    const state = new URL(started.headers.get("location")!).searchParams.get("state")!;
+    const headers = { Cookie: started.headers.get("set-cookie")!.split(";")[0]! };
+    estado.conectado = true; // outra aba concluiu a conexão
+    const res = await publico(new Request(`https://cred.example.com/auth/google/callback?code=c&state=${state}`, { headers }));
+    expect(res.status).toBe(409);
+    expect(googleOAuth.exchangeCode).not.toHaveBeenCalled();
   });
 
   test("permite reconectar quando faltam escopos", async () => {

@@ -1,0 +1,14 @@
+**/node_modules
+**/dist
+**/.git
+**/.idea
+**/logs
+**/.eslintcache
+**/.env
+**/.env.*
+!**/.env.example
+.github
+.husky
+deploy
+**/*.sqlite
+**/data

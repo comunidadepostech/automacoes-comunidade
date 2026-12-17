@@ -1,0 +1,48 @@
+{
+    "name": "@comunidade/bot-comunidade",
+    "private": true,
+    "main": "src/index.ts",
+    "type": "module",
+    "directories": {},
+    "engines": {
+        "bun": "^1.4.0",
+        "node": "24.x"
+    },
+    "license": "ISC",
+    "dependencies": {
+        "discord.js": "^14.28.1",
+        "dotenv": "^18.0.10",
+        "drizzle-orm": "0.45.4",
+        "pg": "^8.23.1",
+        "winston": "^3.19.0",
+        "zod": "^4.6.7"
+    },
+    "devDependencies": {
+        "@eslint/js": "^10.0.1",
+        "@types/bun": "^1.4.5",
+        "@types/node": "^26.6.12",
+        "@types/pg": "^8.23.1",
+        "drizzle-kit": "0.31.11",
+        "eslint": "^10.17.0",
+        "eslint-config-flat-gitignore": "^2.4.0",
+        "eslint-config-prettier": "^10.2.0",
+        "eslint-import-resolver-typescript": "^4.4.6",
+        "eslint-plugin-import": "^2.32.0",
+        "eslint-plugin-sonarjs": "^4.2.3",
+        "prettier": "^3.10.0",
+        "typescript": "^6.0.3",
+        "typescript-eslint": "^8.76.0"
+    },
+    "scripts": {
+        "start": "bun src/index.ts",
+        "dev": "bun eslint --cache --quiet && bunx tsc --noEmit --pretty && bun run src/index.ts",
+        "db:generate": "bunx drizzle-kit generate",
+        "db:migrate": "bun run scripts/migrate.ts",
+        "db:check": "bunx drizzle-kit check",
+        "test": "bun test",
+        "test:schema": "bun run scripts/testSchema.ts",
+        "test:smoke": "bun run scripts/smokeTest.ts",
+        "test:slim": "bun run scripts/smokeTestSlim.ts",
+        "guilds": "bun run scripts/guilds.ts"
+    }
+}

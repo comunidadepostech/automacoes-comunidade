@@ -1,7 +1,22 @@
-node_modules
-.idea
+# dependências e build
+node_modules/
+dist/
+*.tsbuildinfo
+
+# segredos: só os *.example vão para o Git
 .env
-logs
-qodana.yaml
-.git
+.env.*
+!.env.example
+
+# dados e logs locais
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+logs/
+*.log
+
+# caches e editores
 .eslintcache
+.idea/
+qodana.yaml
+.DS_Store

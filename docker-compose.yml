@@ -1,0 +1,152 @@
+services:
+  bot:
+    build:
+      context: .
+      dockerfile: apps/bot-comunidade/Dockerfile
+    image: comunidade-bot
+    restart: unless-stopped
+    env_file:
+      - ./apps/bot-comunidade/.env
+    environment:
+      NODE_ENV: production
+      # SLIM=true (padrão): SQLite em /data/slim.sqlite. BOT_SLIM=false (em deploy/.env): usa o serviço `postgres`
+      # (suba com `--profile postgres`).
+      SLIM: "${BOT_SLIM:-true}"
+      SQLITE_PATH: /data/slim.sqlite
+      DATABASE_URL: postgres://${POSTGRES_USER:-comunidade}:${POSTGRES_PASSWORD:-}@postgres:5432/${POSTGRES_DB:-comunidade}
+      PRIMARY_WEBHOOK_PORT: "9996"
+    expose:
+      - "9996"
+    volumes:
+      - sqlite_data:/data
+    depends_on:
+      bot-migrate:
+        condition: service_completed_successfully
+        required: false
+    healthcheck:
+      test:
+        - CMD
+        - bun
+        - -e
+        - fetch('http://127.0.0.1:9996/healthcheck').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+
+  # PostgreSQL opcional (profile `postgres`) para o bot, acessível de fora do Docker em
+  # ${POSTGRES_BIND:-127.0.0.1}:${POSTGRES_PORT:-5432}: conecte com psql/DBeaver para cadastrar os servidores
+  # (veja apps/bot-comunidade/README.md). Defina POSTGRES_PASSWORD em deploy/.env.
+  postgres:
+    profiles: [postgres]
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-comunidade}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+      POSTGRES_DB: ${POSTGRES_DB:-comunidade}
+    ports:
+      - "${POSTGRES_BIND:-127.0.0.1}:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Aplica as migrações do bot no PostgreSQL e termina (só no profile `postgres`).
+  bot-migrate:
+    profiles: [postgres]
+    build:
+      context: .
+      dockerfile: apps/bot-comunidade/Dockerfile
+    image: comunidade-bot
+    restart: "no"
+    command: ["bun", "run", "db:migrate"]
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-comunidade}:${POSTGRES_PASSWORD:-}@postgres:5432/${POSTGRES_DB:-comunidade}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Gerenciador de credenciais: guarda os segredos do Google e do Zoom e entrega access tokens
+  # às automações pela API interna (porta 3101, só na rede do Compose). A porta 3100 (status e
+  # login do Google) é publicada pelo túnel.
+  credenciais:
+    build:
+      context: .
+      dockerfile: apps/credenciais/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - ./apps/credenciais/.env
+    environment:
+      GOOGLE_TOKEN_PATH: /data/google-oauth/refresh-token
+    volumes:
+      - google_oauth_data:/data/google-oauth
+    expose:
+      - "3100"
+      - "3101"
+    ports:
+      - "127.0.0.1:3100:3100"
+
+  cadastro-lives:
+    build:
+      context: .
+      dockerfile: apps/cadastro-lives/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - ./apps/cadastro-lives/.env
+    environment:
+      DISCORD_BOT_URL: http://bot:9996/api/v3/event
+      CREDENCIAIS_URL: http://credenciais:3101
+    depends_on:
+      bot:
+        condition: service_healthy
+      credenciais:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+
+  # Relatório de NPS quinzenal por e-mail. Rotas /previa e /enviar só em 127.0.0.1:3200.
+  nps:
+    build:
+      context: .
+      dockerfile: apps/nps/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - ./apps/nps/.env
+    environment:
+      CREDENCIAIS_URL: http://credenciais:3101
+      NPS_ESTADO_PATH: /data/nps-estado.json
+    depends_on:
+      credenciais:
+        condition: service_healthy
+    volumes:
+      - nps_data:/data
+    ports:
+      - "127.0.0.1:3200:3200"
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command:
+      - tunnel
+      - --no-autoupdate
+      - run
+      - --token
+      - ${CLOUDFLARE_TUNNEL_TOKEN:?Set CLOUDFLARE_TUNNEL_TOKEN in deploy/.env and pass it with --env-file}
+    depends_on:
+      cadastro-lives:
+        condition: service_healthy
+      credenciais:
+        condition: service_healthy
+
+volumes:
+  sqlite_data:
+  # dados do PostgreSQL opcional do bot
+  postgres_data:
+  # refresh token da conta Google (usado pelo gerenciador de credenciais)
+  google_oauth_data:
+  # último envio do relatório de NPS
+  nps_data:

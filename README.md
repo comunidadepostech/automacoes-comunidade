@@ -1,80 +1,90 @@
-# Bot Comunidade Pos Tech
+# Automações da comunidade
 
-Um bot criado para ajudar a equipe de CMs da Pos Tech a executar tarefas comuns e rotineiras no Discord.
+Monorepo ([Bun workspaces](https://bun.sh/docs/install/workspaces)) com os serviços que automatizam a
+operação da comunidade: bot do Discord, cadastro de lives, relatório de NPS e o gerenciador de
+credenciais que serve de cofre para os demais.
 
-# Configurando o bot
+| Serviço                                         | O que faz                                                                    | Porta                       |
+| ----------------------------------------------- | ---------------------------------------------------------------------------- | --------------------------- |
+| [`apps/bot-comunidade`](apps/bot-comunidade)    | bot do Discord (recebe os eventos criados pelo cadastro)                     | interna 9996                |
+| [`apps/credenciais`](apps/credenciais)          | **gerenciador de credenciais**: guarda Google e Zoom e entrega access tokens | 3100 (túnel) · 3101 interna |
+| [`apps/cadastro-lives`](apps/cadastro-lives)    | cadastro de lives: Zoom + Google Agenda + Discord                            | 3000 (túnel)                |
+| [`apps/nps`](apps/nps)                          | relatório quinzenal de NPS por e-mail (Sheets + Gmail)                       | 127.0.0.1:3200              |
 
-## Variáveis de ambiente
+## Estrutura
 
-Antes de iniciar o Bot, certifique-se de configurar as variáveis de ambiente necessárias no arquivo `.env` usando o arquivo `.env.example` como referência.
+```
+apps/               um diretório por serviço (package.json, Dockerfile, .env.example, README.md)
+shared/             @comunidade/shared: errors, escopos, http e cliente do `credenciais`
+deploy/             .env do túnel Cloudflare
+scripts/            verificações do repositório (check-repo.ts)
+.github/workflows/  CI (ci.yml), CodeQL e release
+docker-compose.yml  sobe tudo
+```
 
-## Configurando servidores
+Um único `bun.lock` na raiz. As automações importam o código comum assim:
 
-Para garantir que o Bot funcione como esperado é de extrema importência que você configure os servidores no banco de dados corretamente, o bot automaticamente detecta quando está em servidores novos e adiciona o ID do servidor ao banco de dados mas você deve adicionar manualmente a sigla (Ex: ADJT) e os clusters daquele servidor separado por ", ".
+```ts
+import { createCredenciaisClient } from "@comunidade/shared/credenciais"; // também /errors, /escopos, /http
+```
 
-# Executando o projeto
+Só o `credenciais` tem os segredos do Google e do Zoom. As automações pedem tokens a ele pela rede interna
+do Compose (`http://credenciais:3101`) com o mesmo `CREDENCIAIS_TOKEN`; uma automação nova só precisa
+desse token e do cliente `@comunidade/shared/credenciais`.
 
-## Produção
+## Desenvolvimento
 
-### 1. Instala dependências do projeto
+Requer [Bun](https://bun.sh) 1.4+ e Docker (para o Compose).
 
-`bun i -p --frozen-lockfile`
+```bash
+bun install               # instala todos os workspaces
+bun run typecheck         # tsc em cada workspace
+bun run lint              # eslint do bot
+bun run test              # testes de todos os workspaces
+bun run check             # higiene: .env.example em todo serviço, sem segredos versionados
+bun run audit             # vulnerabilidades conhecidas nas dependências
+```
 
-### 2. Aplica as migrações pendentes no banco de dados de PROD
+Para rodar um serviço isolado: `bun --cwd apps/<serviço> dev`.
 
-`bun run db:migrate`
+### CI
 
-### 3. Inicia a aplicação
+O workflow [`ci.yml`](.github/workflows/ci.yml) roda em push e pull request para `main`: higiene do repo,
+typecheck, lint, testes, `bun audit`, build das quatro imagens Docker e validação do `docker-compose.yml`.
+Há ainda o CodeQL (pull requests) e o [release](.github/workflows/release.yml), que cria a tag de versão
+a cada merge na `main`. O Dependabot atualiza as dependências e as actions toda semana.
 
-`bun start`
+## Subir com Docker Compose
 
-# Desenvolvimento
+```bash
+for d in apps/bot-comunidade apps/credenciais apps/cadastro-lives apps/nps deploy; do
+  cp $d/.env.example $d/.env
+done
+# preencha os .env; CREDENCIAIS_TOKEN igual nos três serviços; DISCORD_BOT_TOKEN do cadastro = WEBHOOK_TOKEN do bot
+docker compose --env-file ./deploy/.env up -d --build
+```
 
-## Configurando o projeto localmente
+Sempre rode o Compose inteiro (e com `--env-file ./deploy/.env`): subir só um serviço pode parar o túnel.
+Os Dockerfiles usam a raiz do repositório como contexto e rodam testes e typecheck durante o build.
 
-### 1. Instala dependências do projeto
+No túnel Cloudflare, configure dois hostnames públicos:
 
-`bun i -d --frozen-lockfile`
+- cadastro → `http://cadastro-lives:3000`
+- gerenciador → `http://credenciais:3100` (a URL usada em `GOOGLE_REDIRECT_URI` e em `CREDENCIAIS_PAGINA`)
 
-### 2. Sincroniza o banco de dados de DEV com o schema
+### Banco do bot e cadastro dos servidores
 
-`bunx drizzle-kit push`
+Por padrão o bot roda em modo SLIM, com SQLite em `/data/slim.sqlite` (volume `sqlite_data`, criado na
+primeira execução). Para usar PostgreSQL, defina `BOT_SLIM=false` e `POSTGRES_PASSWORD` em `deploy/.env` e suba
+com `--profile postgres` (o banco fica em `127.0.0.1:5432`, acessível por psql/DBeaver; as migrações rodam
+sozinhas). Em qualquer modo, cadastre os IDs dos servidores com `docker compose exec bot bun run guilds add <guild_id> <sigla> "<clusters>"`
+e reinicie o bot. Detalhes em [`apps/bot-comunidade/README.md`](apps/bot-comunidade/README.md#cadastrando-os-servidores).
 
-### 3. Inicia a aplicação
+Depois abra a página do gerenciador e conecte a conta Google. O cadastro e o NPS ficam aguardando até as
+contas estarem prontas.
 
-`bun dev`
+## Segredos
 
-## Alterando o schema
-
-O schema vive em `src/db/schema.ts` — é TypeScript comum, e é a mesma definição
-que o runtime usa nas queries. O ciclo é:
-
-1. Edita `src/db/schema.ts`
-2. `bun run db:generate` — gera a migração SQL em `drizzle/` (o hook de pre-commit cobra isso)
-3. `bunx drizzle-kit push` — aplica no banco de DEV
-4. `bun run test:schema` — sobe um Postgres limpo em Docker, aplica o schema e roda um round-trip em cada repositório
-
-O baseline `drizzle/0000_*.sql` veio do `drizzle-kit pull` e foi tornado idempotente
-(`CREATE TABLE IF NOT EXISTS`): no banco de PROD, que já tinha as tabelas quando o
-projeto adotou o Drizzle, ele não cria nada e apenas se registra como aplicado; num
-banco vazio ele cria o schema inteiro. Os dois caminhos são cobertos pelo `test:schema`.
-
-Comandos úteis: `bun run db:check` (consistência das migrações), `bunx drizzle-kit studio`.
-
-## Informações gerais
-
-A Branch principal do projeto é a `main`, ela é bloqueada para aceitar pushes diretos a partir da versão v3, todas as alterações devem ser feitas em branches separadas e depois mescladas na `main` (Ex: feat/invite-command). 
-
-Para lançar atualizações basta abrir um Pull Request e de preferência garantir que o merge não criará commits novos (use --ff-only no merge) e delete a branch após o merge. As versões são contabilizadas automaticamente pelo [workflow de release](.github/workflows/release.yml) então apenas certifique-se de nomear os commits com feat, fix, chore, e etc ([dica](https://gist.github.com/johnstew/941676d525271359a4b2d7f1bf2cb421)).
-
-Você também pode criar Feature Flags usando a constante [DEFAULT_FEATURE_FLAGS](src/utils/constants/flagsConstants.ts), ela é sincronizada automaticamente no banco de dados e pode ter seu valor atualizado por servidor usando o comando (/flags)[src/controllers/discord/commands/flags.command.ts].
-
-## Adicionando novos comandos
-
-Para adicionar um novo comando, crie uma nova classe que implemente as interfaces `ICommand` e `IController` e adicione-a à lista de comandos no `index.ts`. Essas classes se comportam como um controller e devem chamar o service correspondente que por sua vez deve primeiro ser declarado em src/types/services antes da implementação.
-
-Os comandos são atualizados no Discord conforme ocorre atualizações no `build()`, se não houver atualizações então ele se mantem o mesmo após reiniciar ou atualizar a instância.
-
-## Adicionando novos eventos (do Discord)
-
-Para adicionar um novo evento, crie uma nova classe que implemente a interface `IController` e adicione-a à lista de eventos no `index.ts`. Essa terá o mesmo comportamento que os comandos citados acima com a única diferença de que ela não precisa implementar o `build()`.
+Nenhum `.env` é versionado (só os `.env.example`, sem valores) e `bun run check` falha se algum aparecer.
+Dados locais (`*.sqlite`, `logs/`) também ficam fora do Git e das imagens Docker. Se um segredo vazar,
+revogue-o no provedor (Discord, Google, Zoom, Cloudflare) e gere outro.

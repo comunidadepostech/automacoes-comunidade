@@ -1,4 +1,4 @@
-ARG BUN_VERSION=1.4.4
+ARG BUN_VERSION=1.5.0
 
 # Contexto de build = raiz do monorepo (ver docker-compose.yml)
 # O schema do SQLite é criado pelo próprio bot na primeira execução (volume /data).

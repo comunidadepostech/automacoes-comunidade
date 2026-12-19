@@ -1,4 +1,4 @@
-ARG BUN_VERSION=1.4.4
+ARG BUN_VERSION=1.5.0
 
 # Contexto de build = raiz do monorepo (ver docker-compose.yml)
 # ---------- deps: instala dependências a partir do lockfile ----------

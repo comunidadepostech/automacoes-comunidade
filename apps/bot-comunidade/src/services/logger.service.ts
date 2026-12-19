@@ -8,7 +8,7 @@ const consoleFormat = env.DEBUG
           winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
           winston.format.printf(({ timestamp, level, message, ...meta }) => {
               const metaString = Object.keys(meta).length ? ` ${JSON.stringify(meta)}` : '';
-              return `[${timestamp}] ${level}: ${message}${metaString}`;
+              return `[${String(timestamp)}] ${String(level)}: ${String(message)}${metaString}`;
           }),
       )
     : winston.format.combine(winston.format.timestamp(), winston.format.json());

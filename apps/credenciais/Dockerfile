@@ -18,7 +18,7 @@ COPY tsconfig.base.json ./
 COPY shared ./shared
 COPY apps/credenciais ./apps/credenciais
 WORKDIR /app/apps/credenciais
-RUN bun test && bunx tsc --noEmit
+RUN bun test && bun check
 RUN bun build src/main.ts --target=bun --outdir=dist --minify
 RUN mkdir -m 700 /oauth-data && touch /oauth-data/.keep
 

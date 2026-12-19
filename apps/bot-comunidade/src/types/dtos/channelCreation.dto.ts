@@ -1,4 +1,4 @@
-import type { ChannelType } from "../channel.types";
+import type { ChannelType } from '../channel.types';
 
 export default interface IChannelCreationDTO {
     guildId: string;

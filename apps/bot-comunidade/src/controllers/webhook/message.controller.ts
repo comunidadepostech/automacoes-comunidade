@@ -20,7 +20,7 @@ export default class WebhookMessageController implements IController {
         private guildService: IGuildService,
         private channelService: IChannelService,
         private messageService: IMessageService,
-        private roleService: IRoleService
+        private roleService: IRoleService,
     ) {}
 
     async handle(req: Request): Promise<Response> {

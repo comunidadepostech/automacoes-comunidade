@@ -1,3 +1,4 @@
+import { asyncHandler } from './utils/asyncHandler.helper';
 import { WinstonLogger } from './services/logger.service.ts';
 import env from './config/env.ts';
 import { Client, Events, GatewayIntentBits } from 'discord.js';
@@ -43,10 +44,7 @@ const logger = new WinstonLogger();
 async function bootstrap(): Promise<void> {
     // Create Discord client and connect to it
     const discordClient = new Client({
-        intents: [
-            GatewayIntentBits.Guilds,
-            GatewayIntentBits.GuildScheduledEvents,
-        ],
+        intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildScheduledEvents],
     });
     await discordClient.login(env.DISCORD_BOT_TOKEN).then(() => logger.info('Connected to Discord'));
 
@@ -117,11 +115,7 @@ async function bootstrap(): Promise<void> {
     const editCommand = new EditCommand(logger);
     const endPollCommand = new EndPollCommand(logger);
     const eventCommand = new EventCommand(eventService);
-    const execCommand = new ExecCommand(
-        featureFlagsService,
-        eventVerificationController,
-        eventMessageDeleteController,
-    );
+    const execCommand = new ExecCommand(featureFlagsService, eventVerificationController, eventMessageDeleteController);
     const helpCommand = new HelpCommand();
     const pingCommand = new PingCommand();
     const pollCommand = new PollCommand(messageService, logger);
@@ -175,20 +169,22 @@ async function bootstrap(): Promise<void> {
     discordClient.on(Events.ClientReady, (_client) =>
         logger.info(`Bot online - User ID: ${discordClient.user!.id} - Username: ${discordClient.user!.tag}`),
     );
-    discordClient.on(Events.GuildCreate, (guild) =>
-        discordGuildCreateEventController
-            .handle(guild)
-            .catch((error) => logger.error(error.message, { stacktrace: error.stack })),
+    discordClient.on(
+        Events.GuildCreate,
+        asyncHandler((guild) => discordGuildCreateEventController.handle(guild), logger, 'Falha ao tratar GuildCreate'),
     );
     discordClient.on(Events.Error, (error) => logger.error(`Discord error: ${error}\n${error.stack}`));
     discordClient.on(
         Events.InteractionCreate,
-        (interaction) => discordInteractionCreateEventController.handle(interaction), // Error handling inside controller
+        asyncHandler(
+            (interaction) => discordInteractionCreateEventController.handle(interaction), // Error handling inside controller
+            logger,
+            'Falha ao tratar interação',
+        ),
     );
-    discordClient.on(Events.GuildDelete, (guild) =>
-        discordGuildDeleteEventController
-            .handle(guild)
-            .catch((error) => logger.error(error.message, { stacktrace: error.stack })),
+    discordClient.on(
+        Events.GuildDelete,
+        asyncHandler((guild) => discordGuildDeleteEventController.handle(guild), logger, 'Falha ao tratar GuildDelete'),
     );
 
     // Clear and Register slash commands
@@ -271,29 +267,27 @@ async function bootstrap(): Promise<void> {
                         status: 500,
                     });
                 }),
-            '/healthcheck': () => new Response("", { status: 200 }),
+            '/healthcheck': () => new Response('', { status: 200 }),
             '/': () => new Response(JSON.stringify({ status: 'error', error: 'Not Found' }), { status: 404 }),
         },
     });
     logger.info('Webhook server started');
 
-    // Graceful Shutdown (create a funtion to remove the duplicated code? nah, it's just 6 lines :p)
-    process.on('SIGINT', async () => {
-        discordClient.removeAllListeners();
-        await discordClient.destroy();
-        await disconnectPersistence();
-        await webhook.stop();
-        logger.info('Process terminated gracefully!');
-        process.exit(0);
-    });
-    process.on('SIGTERM', async () => {
-        discordClient.removeAllListeners();
-        await discordClient.destroy();
-        await disconnectPersistence();
-        await webhook.stop();
-        logger.info('Process terminated gracefully!');
-        process.exit(0);
-    });
+    // Graceful Shutdown
+    const shutdown = asyncHandler(
+        async () => {
+            discordClient.removeAllListeners();
+            await discordClient.destroy();
+            await disconnectPersistence();
+            await webhook.stop();
+            logger.info('Process terminated gracefully!');
+            process.exit(0);
+        },
+        logger,
+        'Falha no encerramento',
+    );
+    process.on('SIGINT', shutdown);
+    process.on('SIGTERM', shutdown);
 }
 
 // Start the application

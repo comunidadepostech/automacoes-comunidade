@@ -1,3 +1,4 @@
+import { asyncHandler } from '../../../utils/asyncHandler.helper';
 import {
     ActionRowBuilder,
     ApplicationCommandType,
@@ -77,18 +78,25 @@ export default class UpdateStatusCommand implements ICommand, IController {
             time: MENU_TIMEOUT,
         });
 
-        collector.on('collect', (button) =>
-            this.handleButton(button, target)
-                .then((finished) => finished && collector.stop('done'))
-                .catch(async (error) => {
-                    this.logger.error(`Status update failed: ${describeError(error)}`, {
-                        stacktrace: error instanceof Error ? error.stack : undefined,
-                    });
-                    collector.stop('error');
-                    await interaction
-                        .editReply({ content: '❌ Erro ao atualizar o status, tente novamente.', components: [] })
-                        .catch(() => null);
-                }),
+        collector.on(
+            'collect',
+            asyncHandler(
+                async (button) => {
+                    try {
+                        if (await this.handleButton(button, target)) collector.stop('done');
+                    } catch (error) {
+                        this.logger.error(`Status update failed: ${describeError(error)}`, {
+                            stacktrace: error instanceof Error ? error.stack : undefined,
+                        });
+                        collector.stop('error');
+                        await interaction
+                            .editReply({ content: '❌ Erro ao atualizar o status, tente novamente.', components: [] })
+                            .catch(() => null);
+                    }
+                },
+                this.logger,
+                'Falha ao tratar botão do /updatestatus',
+            ),
         );
 
         collector.on('end', (_collected, reason) => {

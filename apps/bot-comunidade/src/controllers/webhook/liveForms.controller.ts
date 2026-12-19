@@ -1,5 +1,6 @@
 import z from 'zod';
 import type IController from '../../types/interfaces/controller.interface';
+import { asyncHandler } from '../../utils/asyncHandler.helper';
 import type ILoggerService from '../../types/services/loggerService.interface';
 import env from '../../config/env';
 import { AppError, ChannelNotFoundError } from '../../types/errors.types';
@@ -68,9 +69,13 @@ export default class WebhookLiveFormsController implements IController {
             );
 
             setTimeout(
-                async () => {
-                    await this.messageService.deleteMessage(channel.id, messageId);
-                },
+                asyncHandler(
+                    async () => {
+                        await this.messageService.deleteMessage(channel.id, messageId);
+                    },
+                    this.logger,
+                    'Falha ao apagar mensagem do formulário',
+                ),
                 env.LIVE_FORMS_DURATION_IN_MINUTES * 60 * 1000,
             );
 

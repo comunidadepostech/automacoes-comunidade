@@ -24,6 +24,7 @@ import type IController from '../../../types/interfaces/controller.interface';
 import type BroadcastMessageDTO from '../../../types/dtos/broadcastMessage.dtos';
 import type IMessageService from '../../../types/services/messageService.interface';
 import type ILoggerService from '../../../types/services/loggerService.interface';
+import { asyncHandler } from '../../../utils/asyncHandler.helper';
 
 const AVAILABLE_CLUSTERS = ['Dev', 'IA', 'Cyber', 'Tech Business', 'Data'];
 const MAX_ATTACHMENTS = 2;
@@ -164,86 +165,93 @@ export default class EchoCommand implements ICommand, IController {
             time: 300_000, // 5 minutes of limit
         });
 
-        // eslint-disable-next-line sonarjs/cognitive-complexity, complexity
-        collector.on('collect', async (itr) => {
-            if (itr.customId === 'select_channel' && itr.isChannelSelectMenu()) {
-                selectedChannel = itr.channels.first() as TextChannel;
-                await itr.update(renderUI());
-            } else if (itr.customId === 'select_scope' && itr.isStringSelectMenu()) {
-                onlyTargetChannel = itr.values[0] === 'single';
-                await itr.update(renderUI());
-            } else if (itr.customId === 'select_clusters' && itr.isStringSelectMenu()) {
-                selectedClusters = itr.values.filter((val) => val !== 'none');
-                await itr.update(renderUI());
-            } else if (itr.customId === 'btn_edit' && itr.isButton()) {
-                const editModalId = `echo_edit_modal_${itr.id}`;
+        collector.on(
+            'collect',
+            asyncHandler(
+                // eslint-disable-next-line complexity
+                async (itr) => {
+                    if (itr.customId === 'select_channel' && itr.isChannelSelectMenu()) {
+                        selectedChannel = itr.channels.first() as TextChannel;
+                        await itr.update(renderUI());
+                    } else if (itr.customId === 'select_scope' && itr.isStringSelectMenu()) {
+                        onlyTargetChannel = itr.values[0] === 'single';
+                        await itr.update(renderUI());
+                    } else if (itr.customId === 'select_clusters' && itr.isStringSelectMenu()) {
+                        selectedClusters = itr.values.filter((val) => val !== 'none');
+                        await itr.update(renderUI());
+                    } else if (itr.customId === 'btn_edit' && itr.isButton()) {
+                        const editModalId = `echo_edit_modal_${itr.id}`;
 
-                const editTextInput = new TextInputBuilder()
-                    .setCustomId(textInputId)
-                    .setStyle(TextInputStyle.Paragraph)
-                    .setRequired(true)
-                    .setValue(content);
+                        const editTextInput = new TextInputBuilder()
+                            .setCustomId(textInputId)
+                            .setStyle(TextInputStyle.Paragraph)
+                            .setRequired(true)
+                            .setValue(content);
 
-                const editLabel = new LabelBuilder().setLabel('Conteúdo').setTextInputComponent(editTextInput);
+                        const editLabel = new LabelBuilder().setLabel('Conteúdo').setTextInputComponent(editTextInput);
 
-                const editModal = new ModalBuilder()
-                    .setCustomId(editModalId)
-                    .setTitle('Editar Mensagem')
-                    .addLabelComponents(editLabel);
+                        const editModal = new ModalBuilder()
+                            .setCustomId(editModalId)
+                            .setTitle('Editar Mensagem')
+                            .addLabelComponents(editLabel);
 
-                await itr.showModal(editModal);
+                        await itr.showModal(editModal);
 
-                try {
-                    const editSubmit = await itr.awaitModalSubmit({
-                        filter: (modal) => modal.customId === editModalId,
-                        time: 300_000,
-                    });
-                    content = editSubmit.fields.getTextInputValue(textInputId);
+                        try {
+                            const editSubmit = await itr.awaitModalSubmit({
+                                filter: (modal) => modal.customId === editModalId,
+                                time: 300_000,
+                            });
+                            content = editSubmit.fields.getTextInputValue(textInputId);
 
-                    if (editSubmit.isFromMessage()) {
-                        await editSubmit.update(renderUI());
+                            if (editSubmit.isFromMessage()) {
+                                await editSubmit.update(renderUI());
+                            }
+                        } catch {
+                            this.logger.warn('Edição cancelada ou tempo esgotado ');
+                        }
+                    } else if (itr.customId === 'btn_send' && itr.isButton()) {
+                        if (!selectedChannel) return; // Fallback
+
+                        await itr.update({ content: 'Enviando mensagem...', components: [] });
+                        collector.stop('sent');
+
+                        const dto: BroadcastMessageDTO = {
+                            content,
+                            files: files.map((att) => ({
+                                url: att.url,
+                                name: att.name,
+                                contentType: att.contentType,
+                            })),
+                            targetChannel: {
+                                guild: { id: selectedChannel.guildId, name: selectedChannel.guild.name },
+                                name: selectedChannel.name,
+                                id: selectedChannel.id,
+                            },
+                            onlyTargetChannel,
+                            targetClusters: selectedClusters,
+                        };
+
+                        try {
+                            await this.messageService.broadcast(dto);
+                            await itr.editReply({
+                                content: `✅ Mensagem enviada com sucesso!`,
+                            });
+                            this.logger.log(
+                                `${interaction.user.username} broadcasted a message that starts with ${content.slice(0, 50)}...`,
+                            );
+                        } catch (error) {
+                            const message = error instanceof Error ? error.message : 'Erro desconhecido';
+                            await itr.editReply({
+                                content: `❌ Erro ao enviar a mensagem: ${message}`,
+                            });
+                        }
                     }
-                } catch {
-                    this.logger.warn('Edição cancelada ou tempo esgotado ');
-                }
-            } else if (itr.customId === 'btn_send' && itr.isButton()) {
-                if (!selectedChannel) return; // Fallback
-
-                await itr.update({ content: 'Enviando mensagem...', components: [] });
-                collector.stop('sent');
-
-                const dto: BroadcastMessageDTO = {
-                    content,
-                    files: files.map((att) => ({
-                        url: att.url,
-                        name: att.name,
-                        contentType: att.contentType,
-                    })),
-                    targetChannel: {
-                        guild: { id: selectedChannel.guildId, name: selectedChannel.guild.name },
-                        name: selectedChannel.name,
-                        id: selectedChannel.id,
-                    },
-                    onlyTargetChannel,
-                    targetClusters: selectedClusters,
-                };
-
-                try {
-                    await this.messageService.broadcast(dto);
-                    await itr.editReply({
-                        content: `✅ Mensagem enviada com sucesso!`,
-                    });
-                    this.logger.log(
-                        `${interaction.user.username} broadcasted a message that starts with ${content.slice(0, 50)}...`,
-                    );
-                } catch (error) {
-                    const message = error instanceof Error ? error.message : 'Erro desconhecido';
-                    await itr.editReply({
-                        content: `❌ Erro ao enviar a mensagem: ${message}`,
-                    });
-                }
-            }
-        });
+                },
+                this.logger,
+                'Falha ao tratar interação do /echo',
+            ),
+        );
 
         collector.on('end', (_collected, reason) => {
             if (reason !== 'sent') {

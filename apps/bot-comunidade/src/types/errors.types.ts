@@ -88,4 +88,3 @@ export class MessageNotFoundError extends AppError {
         super(`The message id ${messageId} was not found in ${channelNameOrId} during ${event} execution`);
     }
 }
-

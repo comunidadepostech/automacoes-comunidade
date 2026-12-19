@@ -15,7 +15,7 @@ import type IController from '../../../types/interfaces/controller.interface.ts'
 
 export default class HelpCommand implements ICommand, IController {
     constructor() {}
-    
+
     build(): SlashCommandOptionsOnlyBuilder {
         return new SlashCommandBuilder()
             .setName('help')

@@ -102,7 +102,6 @@ await check(
     undefined,
 );
 
-
 await check('warning.saveWarningMessage', () => warnings.saveWarningMessage('canal-1', 'A', 'evento-1'));
 await check('warning.saveWarningMessage (2)', () => warnings.saveWarningMessage('canal-2', 'B', 'evento-2'));
 await check('warning.syncWarningMessages', () => warnings.syncWarningMessages());

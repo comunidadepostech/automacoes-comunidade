@@ -1,5 +1,5 @@
 export enum entityType {
-    "external" = 3,
-    "voice" = 2,
-    "stage" = 1
+    external = 3,
+    voice = 2,
+    stage = 1,
 }

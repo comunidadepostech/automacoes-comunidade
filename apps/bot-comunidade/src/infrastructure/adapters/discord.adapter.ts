@@ -405,7 +405,7 @@ export default class DiscordAdapter
     }
 
     async deleteChannel(channelId: string): Promise<void> {
-        (await this.client.channels.fetch(channelId))?.delete();
+        await (await this.client.channels.fetch(channelId))?.delete();
     }
 
     async createInvite(
@@ -526,7 +526,9 @@ export default class DiscordAdapter
             name: threadName,
             message: {
                 content: message,
-                ...(files?.length ? { files: files.map((file) => new AttachmentBuilder(file.data, { name: file.name })) } : {}),
+                ...(files?.length
+                    ? { files: files.map((file) => new AttachmentBuilder(file.data, { name: file.name })) }
+                    : {}),
             },
         });
 

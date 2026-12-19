@@ -31,7 +31,10 @@ export default class EventCommand implements ICommand, IController {
             )
             .addStringOption((option) => option.setName('end-time').setDescription('Hora (HH:mm)').setRequired(true))
             .addStringOption((option) =>
-                option.setName('description').setDescription('Descrição do evento (use \\n para pular a linha)').setRequired(true),
+                option
+                    .setName('description')
+                    .setDescription('Descrição do evento (use \\n para pular a linha)')
+                    .setRequired(true),
             )
             .addStringOption((option) =>
                 option.setName('link').setDescription('Link do evento ou localização').setRequired(true),
@@ -42,7 +45,9 @@ export default class EventCommand implements ICommand, IController {
             .addStringOption((option) =>
                 option
                     .setName('replicate-to')
-                    .setDescription('Define os IDs dos servidores em que o evento deve se replicar (use ; sem espaço para separar)')
+                    .setDescription(
+                        'Define os IDs dos servidores em que o evento deve se replicar (use ; sem espaço para separar)',
+                    )
                     .setRequired(false),
             )
             .setContexts(InteractionContextType.Guild);
@@ -80,8 +85,8 @@ export default class EventCommand implements ICommand, IController {
             link: link,
             name,
             image: buffer,
-            guilds: guilds ? guilds.split(";") : [interaction.guildId!],
-            entityType: entityType.external
+            guilds: guilds ? guilds.split(';') : [interaction.guildId!],
+            entityType: entityType.external,
         });
 
         await interaction.editReply({ content: '✅ Evento criado com sucesso!' });

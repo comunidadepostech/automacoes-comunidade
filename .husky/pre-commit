@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -e
 
-bun lint-staged
+bun fmt --staged
+(cd apps/bot-comunidade && bun lint --no-script --quiet --staged --ignore-pattern 'tests/**' --ignore-pattern 'migrations/**' --ignore-pattern 'assets/**' --ignore-pattern '**/*.d.ts')
 
 BOT=apps/bot-comunidade
 if git diff --cached --name-only | grep -q "^$BOT/src/db/schema\.ts$"; then

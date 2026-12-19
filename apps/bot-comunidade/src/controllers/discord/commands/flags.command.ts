@@ -16,6 +16,7 @@ import {
 import type IController from '../../../types/interfaces/controller.interface.ts';
 import type IFeatureFlagsService from '../../../types/services/featureFlagsService.interface.ts';
 import type ILoggerService from '../../../types/services/loggerService.interface.ts';
+import { asyncHandler } from '../../../utils/asyncHandler.helper';
 
 const TOGGLE_PREFIX = 'ff_toggle:';
 const LABEL_PREFIX = 'ff_label:';
@@ -111,25 +112,32 @@ export default class FlagsCommand implements ICommand, IController {
             time: 900_000, // 15 minutes of limit
         });
 
-        collector.on('collect', async (itr) => {
-            if (!itr.isButton() || !itr.customId.startsWith(TOGGLE_PREFIX)) return;
+        collector.on(
+            'collect',
+            asyncHandler(
+                async (itr) => {
+                    if (!itr.isButton() || !itr.customId.startsWith(TOGGLE_PREFIX)) return;
 
-            const flagKey = itr.customId.slice(TOGGLE_PREFIX.length);
-            const newValue = !flags[flagKey];
+                    const flagKey = itr.customId.slice(TOGGLE_PREFIX.length);
+                    const newValue = !flags[flagKey];
 
-            try {
-                await this.featureFlagsService.setFlag(guildId, flagKey, newValue);
-                flags = { ...flags, [flagKey]: newValue };
-                await itr.update({ components: buildContainers() });
-                this.logger.log(`Flag ${flagKey} updated to ${newValue} by ${interaction.user.username}`);
-            } catch (error) {
-                const message = error instanceof Error ? error.message : 'Erro desconhecido';
-                await itr.reply({
-                    content: `❌ Erro ao atualizar a flag \`${flagKey}\`: ${message}`,
-                    flags: MessageFlags.Ephemeral,
-                });
-            }
-        });
+                    try {
+                        await this.featureFlagsService.setFlag(guildId, flagKey, newValue);
+                        flags = { ...flags, [flagKey]: newValue };
+                        await itr.update({ components: buildContainers() });
+                        this.logger.log(`Flag ${flagKey} updated to ${newValue} by ${interaction.user.username}`);
+                    } catch (error) {
+                        const message = error instanceof Error ? error.message : 'Erro desconhecido';
+                        await itr.reply({
+                            content: `❌ Erro ao atualizar a flag \`${flagKey}\`: ${message}`,
+                            flags: MessageFlags.Ephemeral,
+                        });
+                    }
+                },
+                this.logger,
+                'Falha ao tratar interação do /flags',
+            ),
+        );
 
         collector.on('end', (_collected, reason) => {
             if (reason !== 'time') return;

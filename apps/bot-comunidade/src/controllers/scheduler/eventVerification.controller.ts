@@ -7,11 +7,11 @@ export default class EventVerificationController implements IController {
     constructor(
         private eventService: IEventService,
         private flagsService: IFeatureFlagsService,
-        private messageService: IMessageService
+        private messageService: IMessageService,
     ) {}
 
     async handle(): Promise<void> {
-        const events = await this.eventService.listEvents()
+        const events = await this.eventService.listEvents();
 
         if (!events) return;
 
@@ -20,8 +20,8 @@ export default class EventVerificationController implements IController {
         );
 
         await this.eventService.autoStart(
-            events.filter(
-                (event) => this.flagsService.isEnabled(event.guildId, 'comecar_grupo_de_estudos_automaticamente'),
+            events.filter((event) =>
+                this.flagsService.isEnabled(event.guildId, 'comecar_grupo_de_estudos_automaticamente'),
             ),
         );
     }

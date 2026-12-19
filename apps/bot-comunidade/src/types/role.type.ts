@@ -1,3 +1,3 @@
-import type { Guild } from "./guild.type";
+import type { Guild } from './guild.type';
 
-export type Role = {name: string, id: string, guild: Guild}
+export type Role = { name: string; id: string; guild: Guild };

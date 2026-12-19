@@ -18,7 +18,7 @@ COPY tsconfig.base.json ./
 COPY shared ./shared
 COPY apps/nps ./apps/nps
 WORKDIR /app/apps/nps
-RUN bun test && bunx tsc --noEmit
+RUN bun test && bun check
 RUN bun build src/main.ts --target=bun --outdir=dist --minify
 RUN mkdir -m 700 /nps-data && touch /nps-data/.keep
 

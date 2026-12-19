@@ -16,9 +16,7 @@ import type IController from '../../../types/interfaces/controller.interface.ts'
 import type ILoggerService from '../../../types/services/loggerService.interface.ts';
 
 export default class EditCommand implements ICommand, IController {
-    constructor(
-        private logger: ILoggerService
-    ) {}
+    constructor(private logger: ILoggerService) {}
 
     build(): ContextMenuCommandBuilder {
         return new ContextMenuCommandBuilder()
@@ -73,7 +71,7 @@ export default class EditCommand implements ICommand, IController {
             const newContent = modalSubmit.fields.getTextInputValue('edited_content');
 
             if (!targetMessage.channel.isTextBased) return;
-            
+
             await targetMessage.edit({ content: newContent });
 
             await modalSubmit.reply({ content: `✅ Mensagem editada com sucesso.`, flags: MessageFlags.Ephemeral });

@@ -31,7 +31,7 @@ export default class EventService implements IEventService {
     }
 
     async removeEvent(guildId: string, eventId: string): Promise<void> {
-        this.eventProvider.removeEvent(guildId, eventId);
+        await this.eventProvider.removeEvent(guildId, eventId);
     }
 
     async autoStart(events: Event<true>[]): Promise<void> {

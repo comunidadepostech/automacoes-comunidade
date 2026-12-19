@@ -141,7 +141,7 @@ export default class WebhookVacancyController implements IController {
             header.push(`**🔑 Skills:** ${skills}`);
             header.push(`**📍 Locais:** ${local}`);
             if (_salario) header.push(`**💰 Salário:** ${_salario}`);
-            header.push(`**📈 Nível de vaga:** ${nivel_de_vaga}`);
+            header.push(`**📈 Nível de vaga:** ${nivel_de_vaga.join(', ')}`);
             header.push(`**📝 Veja a descrição da vaga abaixo**`);
 
             // Body

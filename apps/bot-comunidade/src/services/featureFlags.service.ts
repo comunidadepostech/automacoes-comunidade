@@ -8,7 +8,10 @@ import { DEFAULT_FEATURE_FLAGS } from '../utils/constants/flagsConstants';
 export default class FeatureFlagsService implements IFeatureFlagsService {
     private flagsCache: FeatureFlags;
 
-    constructor(private featureFlagsRepository: IFeatureFlagsRepository, private guildsRepository: IGuildsRepository) {
+    constructor(
+        private featureFlagsRepository: IFeatureFlagsRepository,
+        private guildsRepository: IGuildsRepository,
+    ) {
         this.flagsCache = {};
     }
 

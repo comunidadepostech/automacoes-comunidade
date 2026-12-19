@@ -50,6 +50,8 @@ export default class CreateclassCommand implements ICommand, IController {
 
         const inviteUrl = await this.classService.createClass(interaction.guildId!, className, faqChannelId);
 
-        await interaction.editReply({ content: `Comando executado\nTurma: ${className}\nInvite para os alunos: ${inviteUrl}` });
+        await interaction.editReply({
+            content: `Comando executado\nTurma: ${className}\nInvite para os alunos: ${inviteUrl}`,
+        });
     }
 }

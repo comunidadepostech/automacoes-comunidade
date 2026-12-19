@@ -180,11 +180,7 @@ console.log('\n> Bootstrap de servidores (primeira execução, SQLite vazio)');
     await check('featureFlagsService.getFlagsByGuildId (padrão)', () => flagsService.getFlagsByGuildId('g1'), {
         ...DEFAULT_FEATURE_FLAGS,
     });
-    await check(
-        'featureFlagsService.isEnabled (g3)',
-        async () => flagsService.isEnabled('g3', 'comando_exec'),
-        false,
-    );
+    await check('featureFlagsService.isEnabled (g3)', async () => flagsService.isEnabled('g3', 'comando_exec'), false);
     await check(
         'featureFlagsService.setFlag persiste',
         async () => {
@@ -198,7 +194,6 @@ console.log('\n> Bootstrap de servidores (primeira execução, SQLite vazio)');
 }
 
 console.log('\n> Null objects (nada é salvo nem enviado)');
-
 
 console.log('\n> Persistência em arquivo');
 

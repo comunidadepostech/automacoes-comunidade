@@ -56,10 +56,10 @@ export default class ExecCommand implements ICommand, IController {
 
         switch (command) {
             case 'Checagem de eventos do servidor':
-                await this.eventVerification.handle()
+                await this.eventVerification.handle();
                 break;
             case 'Limpeza de mensagens de aviso':
-                await this.eventMessageDelete.handle()
+                await this.eventMessageDelete.handle();
                 break;
         }
 

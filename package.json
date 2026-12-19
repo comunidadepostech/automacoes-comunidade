@@ -1,28 +1,26 @@
 {
-  "name": "automacoes-comunidade",
-  "private": true,
-  "type": "module",
-  "workspaces": [
-    "apps/*",
-    "shared"
-  ],
-  "scripts": {
-    "prepare": "husky || true",
-    "test": "bun run --filter '*' test",
-    "typecheck": "bun run --filter '*' typecheck",
-    "up": "docker compose --env-file ./deploy/.env up -d --build",
-    "check": "bun scripts/check-repo.ts",
-    "lint": "bun --cwd apps/bot-comunidade eslint --quiet .",
-    "audit": "bun audit"
-  },
-  "devDependencies": {
-    "husky": "^9.1.7",
-    "lint-staged": "^17.7.0"
-  },
-  "lint-staged": {
-    "apps/bot-comunidade/**/*.ts": "bun --cwd apps/bot-comunidade eslint --cache"
-  },
-  "overrides": {
-    "esbuild": "^0.25.12"
-  }
+    "name": "automacoes-comunidade",
+    "private": true,
+    "type": "module",
+    "workspaces": [
+        "apps/*",
+        "shared"
+    ],
+    "scripts": {
+        "prepare": "husky || true",
+        "test": "bun run --filter '*' test",
+        "typecheck": "bun run --filter '*' typecheck",
+        "up": "docker compose --env-file ./deploy/.env up -d --build",
+        "check": "bun scripts/check-repo.ts",
+        "lint": "bun run --filter '@comunidade/bot-comunidade' lint",
+        "audit": "bun audit",
+        "fmt": "bun fmt --no-script '**/*.ts'",
+        "fmt:check": "bun fmt --no-script --check '**/*.ts'"
+    },
+    "devDependencies": {
+        "husky": "^9.1.7"
+    },
+    "overrides": {
+        "esbuild": "^0.25.12"
+    }
 }

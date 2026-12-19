@@ -14,7 +14,7 @@ type ExternalEventFields = CommonEventData & { channelId?: never; link: string }
 type EventPayload = VoiceEventFields | ExternalEventFields;
 
 export type EventCreateServiceDTO = EventPayload & {
-    guilds: string[]
+    guilds: string[];
 };
 
 export type EventCreateProviderDTO = EventPayload & {

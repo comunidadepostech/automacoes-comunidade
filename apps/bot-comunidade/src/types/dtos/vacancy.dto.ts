@@ -7,5 +7,5 @@ export default interface VacancyDTO {
     body: string[];
     footer: string;
     title: string;
-    actions: MessageAction[]
+    actions: MessageAction[];
 }

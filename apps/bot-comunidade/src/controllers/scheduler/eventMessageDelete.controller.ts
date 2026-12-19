@@ -5,6 +5,6 @@ export default class EventMessageDeleteController implements IController {
     constructor(private messageService: IMessageService) {}
 
     async handle(): Promise<void> {
-        await this.messageService.clearEventWarnings()
+        await this.messageService.clearEventWarnings();
     }
 }

@@ -11,9 +11,7 @@ import type IController from '../../../types/interfaces/controller.interface.ts'
 import type ILoggerService from '../../../types/services/loggerService.interface.ts';
 
 export default class EndPollCommand implements ICommand, IController {
-    constructor(
-        private logger: ILoggerService,
-    ) {}
+    constructor(private logger: ILoggerService) {}
 
     build(): ContextMenuCommandBuilder {
         return new ContextMenuCommandBuilder()

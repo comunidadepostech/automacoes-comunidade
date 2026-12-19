@@ -37,7 +37,10 @@ async function openStore(): Promise<Store> {
             upsert: async (guild) => {
                 db.insert(sqliteGuilds)
                     .values(guild)
-                    .onConflictDoUpdate({ target: sqliteGuilds.guild_id, set: { guild_name: guild.guild_name, clusters: guild.clusters } })
+                    .onConflictDoUpdate({
+                        target: sqliteGuilds.guild_id,
+                        set: { guild_name: guild.guild_name, clusters: guild.clusters },
+                    })
                     .run();
             },
             remove: async (id) => {
@@ -65,7 +68,10 @@ async function openStore(): Promise<Store> {
             await db
                 .insert(pgGuilds)
                 .values(guild)
-                .onConflictDoUpdate({ target: pgGuilds.guild_name, set: { guild_id: guild.guild_id, clusters: guild.clusters } });
+                .onConflictDoUpdate({
+                    target: pgGuilds.guild_name,
+                    set: { guild_id: guild.guild_id, clusters: guild.clusters },
+                });
         },
         remove: async (id) => {
             await db.delete(pgGuilds).where(eq(pgGuilds.guild_id, id));
@@ -91,7 +97,9 @@ async function main(): Promise<number> {
         return 2;
     }
     if (command === 'add' && !/^\d{15,25}$/.test(args[0]!)) {
-        console.error(`guild_id inválido: "${args[0]}" (é o ID numérico do servidor, com o modo desenvolvedor do Discord ativo).`);
+        console.error(
+            `guild_id inválido: "${args[0]}" (é o ID numérico do servidor, com o modo desenvolvedor do Discord ativo).`,
+        );
         return 2;
     }
 

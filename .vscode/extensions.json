@@ -1,11 +1,9 @@
 {
     "recommendations": [
-        "dbaeumer.vscode-eslint",
-        "esbenp.prettier-vscode",
+        "oven.bun-vscode",
         "ms-vscode.vscode-typescript-next",
         "usernamehw.errorlens",
         "YoavBls.pretty-ts-errors",
-        "oven.bun-vscode",
         "tamasfe.even-better-toml"
     ]
 }

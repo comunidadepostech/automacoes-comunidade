@@ -7,4 +7,4 @@ export const DEFAULT_FEATURE_FLAGS = Object.freeze({
     comecar_grupo_de_estudos_automaticamente: false,
     enviar_aviso_de_eventos: true,
     enviar_forms_no_final_da_live: false,
-})
+});

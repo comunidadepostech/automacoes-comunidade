@@ -35,7 +35,7 @@ export default class InteractionCreateEventController implements IController {
             const errorMessage =
                 `Erro inesperando ao executar ${interaction.commandName}, reporte esse erro.\n` +
                 '```' +
-                error +
+                String(error) +
                 '```';
 
             if (error instanceof AppError) {

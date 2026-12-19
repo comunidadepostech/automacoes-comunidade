@@ -18,7 +18,7 @@ COPY tsconfig.base.json ./
 COPY shared ./shared
 COPY apps/cadastro-lives ./apps/cadastro-lives
 WORKDIR /app/apps/cadastro-lives
-RUN bun test && bunx tsc --noEmit
+RUN bun test && bun check
 RUN bun build src/handler.ts --target=bun --outdir=dist --minify
 
 # ---------- runtime: só o bundle, sem node_modules nem código-fonte ----------
